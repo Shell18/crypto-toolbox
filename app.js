@@ -160,13 +160,14 @@ document.getElementById('btn-hex-enc').addEventListener('click', () => {
 document.getElementById('btn-hex-dec').addEventListener('click', () => {
   try {
     const hex = anInput.value.replace(/\s/g, '');
+    if (hex.length % 2 !== 0) { throw new Error('Неверная длина Hex-строки'); }
     const bytes = new Uint8Array(hex.length / 2);
     for (let i = 0; i < hex.length; i += 2) {
       bytes[i / 2] = parseInt(hex.substring(i, i + 2), 16);
     }
     anResult.innerText = new TextDecoder().decode(bytes);
   } catch (e) {
-    showToast('Ошибка декодирования Hex', true);
+    showToast(e.message || 'Ошибка декодирования Hex', true);
   }
 });
 
@@ -348,34 +349,36 @@ document.getElementById('btn-bin-dec').addEventListener('click', () => {
 document.getElementById('btn-caesar-enc').addEventListener('click', () => {
   const shift = parseInt(document.getElementById('caesar-shift').value);
   const text = ttInput.value.replace(/ё/g, 'е').replace(/Ё/g, 'Е');
-  ttResult.innerText = caesarCipher(text, shift);
+  ttResult.innerText = caesarCipher(text, shift, true);
 });
 
 document.getElementById('btn-caesar-dec').addEventListener('click', () => {
   const shift = parseInt(document.getElementById('caesar-shift').value);
   const text = ttInput.value.replace(/ё/g, 'е').replace(/Ё/g, 'Е');
-  ttResult.innerText = caesarCipher(text, (26 - shift) % 26);
+  ttResult.innerText = caesarCipher(text, shift, false);
 });
 
-function caesarCipher(str, shift) {
+function caesarCipher(str, shift, encrypt) {
   let res = '';
   for (let i = 0; i < str.length; i++) {
     let char = str[i];
     if (char.match(/[a-z]/i)) {
+      let currentShift = encrypt ? shift : (26 - (shift % 26)) % 26;
       let code = str.charCodeAt(i);
       // Uppercase letters
       if ((code >= 65) && (code <= 90))
-        char = String.fromCharCode(((code - 65 + shift) % 26) + 65);
+        char = String.fromCharCode(((code - 65 + currentShift) % 26) + 65);
       // Lowercase letters
       else if ((code >= 97) && (code <= 122))
-        char = String.fromCharCode(((code - 97 + shift) % 26) + 97);
+        char = String.fromCharCode(((code - 97 + currentShift) % 26) + 97);
     } else if (char.match(/[а-яё]/i)) {
       // Cyrillic
+      let currentShift = encrypt ? shift : (32 - (shift % 32)) % 32;
       let code = str.charCodeAt(i);
       if (code >= 1040 && code <= 1071) { // uppercase
-        char = String.fromCharCode(((code - 1040 + shift) % 32) + 1040);
+        char = String.fromCharCode(((code - 1040 + currentShift) % 32) + 1040);
       } else if (code >= 1072 && code <= 1103) { // lowercase
-        char = String.fromCharCode(((code - 1072 + shift) % 32) + 1072);
+        char = String.fromCharCode(((code - 1072 + currentShift) % 32) + 1072);
       }
     }
     res += char;
@@ -412,7 +415,8 @@ function vigenereCipher(str, key, encrypt) {
     let char = str[i];
     if (char.match(/[a-z]/i)) {
       let shift = key.charCodeAt(j % key.length) - 65;
-      if (!encrypt) shift = (26 - shift) % 26;
+      shift = shift % 26;
+      if (!encrypt) shift = ((26 - shift) % 26 + 26) % 26;
       let code = str.charCodeAt(i);
       if ((code >= 65) && (code <= 90)) {
         char = String.fromCharCode(((code - 65 + shift) % 26) + 65);
@@ -428,7 +432,8 @@ function vigenereCipher(str, key, encrypt) {
       else if (shift >= 65 && shift <= 90) shift -= 65; // fallback to latin
       else shift = 0;
       
-      if (!encrypt) shift = (32 - shift) % 32;
+      shift = shift % 32;
+      if (!encrypt) shift = ((32 - shift) % 32 + 32) % 32;
       let code = str.charCodeAt(i);
       
       if (code >= 1040 && code <= 1071) {
