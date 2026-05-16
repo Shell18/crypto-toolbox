@@ -56,21 +56,22 @@ h1 {
 .container {
   max-width: 1000px;
   margin: 0 auto;
-  padding: 2rem 1rem;
+  padding: 1rem;
   flex-grow: 1;
   width: 100%;
 }
 
 /* Header */
 header {
-  margin-bottom: 2rem;
+  margin-bottom: 1rem;
+  position: relative;
 }
 
 /* Tabs */
 .tabs {
   display: flex;
-  gap: 1rem;
-  margin-bottom: 2rem;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
   flex-wrap: wrap;
   justify-content: center;
 }
@@ -79,9 +80,9 @@ header {
   background: var(--panel-bg);
   border: 1px solid var(--panel-border);
   color: var(--text-secondary);
-  padding: 0.75rem 1.5rem;
+  padding: 0.5rem 1rem;
   font-family: var(--font-mono);
-  font-size: 1rem;
+  font-size: 0.9rem;
   cursor: pointer;
   transition: all 0.3s ease;
   border-radius: 4px;
@@ -106,7 +107,7 @@ header {
   background: var(--panel-bg);
   border: 1px solid var(--panel-border);
   border-radius: 8px;
-  padding: 2rem;
+  padding: 1rem;
   animation: fadeIn 0.4s ease forwards;
 }
 
@@ -121,15 +122,15 @@ header {
 
 .module h2 {
   color: var(--accent-color);
-  margin-bottom: 1.5rem;
-  font-size: 1.5rem;
+  margin-bottom: 1rem;
+  font-size: 1.2rem;
   border-bottom: 1px solid var(--panel-border);
   padding-bottom: 0.5rem;
 }
 
 /* Forms and Inputs */
 .form-group {
-  margin-bottom: 1.5rem;
+  margin-bottom: 1rem;
 }
 
 .form-group label {
@@ -145,7 +146,7 @@ textarea, input[type="text"], input[type="password"] {
   background: #060913;
   border: 1px solid var(--panel-border);
   color: var(--text-primary);
-  padding: 1rem;
+  padding: 0.75rem;
   font-family: var(--font-mono);
   font-size: 1rem;
   border-radius: 4px;
@@ -153,7 +154,7 @@ textarea, input[type="text"], input[type="password"] {
 }
 
 textarea {
-  min-height: 120px;
+  min-height: 80px;
   resize: vertical;
 }
 
@@ -203,17 +204,17 @@ input[type="range"] {
 /* Buttons */
 .btn-group {
   display: flex;
-  gap: 1rem;
-  margin-bottom: 1.5rem;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
 }
 
 .btn {
   background: transparent;
   border: 1px solid var(--accent-color);
   color: var(--accent-color);
-  padding: 0.75rem 1.5rem;
+  padding: 0.5rem 1rem;
   font-family: var(--font-mono);
-  font-size: 1rem;
+  font-size: 0.9rem;
   cursor: pointer;
   border-radius: 4px;
   transition: all 0.3s ease;
@@ -240,16 +241,33 @@ input[type="range"] {
   box-shadow: none;
 }
 
-.btn-copy {
+.btn-danger {
+  border-color: var(--danger-color);
+  color: var(--danger-color);
+}
+
+.btn-danger:hover {
+  background: var(--danger-color);
+  color: #fff;
+  box-shadow: 0 0 10px rgba(255, 0, 85, 0.3);
+}
+
+.btn-actions {
+  display: flex;
+  gap: 0.5rem;
   margin-top: 0.5rem;
   width: 100%;
+}
+
+.btn-copy, .btn-share {
+  flex: 1;
 }
 
 /* Results section */
 .result-box {
   background: #060913;
   border: 1px dashed var(--panel-border);
-  padding: 1rem;
+  padding: 0.75rem;
   border-radius: 4px;
   margin-top: 0.5rem;
   position: relative;
@@ -267,9 +285,9 @@ input[type="range"] {
 .hash-item {
   display: flex;
   flex-direction: column;
-  margin-bottom: 1rem;
+  margin-bottom: 0.5rem;
   background: #060913;
-  padding: 1rem;
+  padding: 0.5rem 1rem;
   border: 1px solid var(--panel-border);
   border-radius: 4px;
 }
@@ -304,7 +322,7 @@ input[type="range"] {
 footer {
   background: var(--panel-bg);
   border-top: 1px solid var(--panel-border);
-  padding: 1.5rem;
+  padding: 1rem;
   text-align: center;
   margin-top: auto;
 }

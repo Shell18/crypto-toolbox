@@ -31,15 +31,57 @@ document.addEventListener('DOMContentLoaded', () => {
     btn.addEventListener('click', () => {
       const targetId = btn.dataset.copyTarget;
       const targetEl = document.getElementById(targetId);
-      if (targetEl && targetEl.innerText.trim() !== '' && targetEl.innerText !== '-') {
-        navigator.clipboard.writeText(targetEl.innerText).then(() => {
-          showToast('Скопировано в буфер обмена!');
+      const text = targetEl ? targetEl.innerText.trim() : '';
+      if (!text || text === '-' || text === 'Здесь будет результат...') {
+        showToast('Нечего копировать!', true);
+        return;
+      }
+      navigator.clipboard.writeText(text).then(() => {
+        showToast('Скопировано в буфер обмена!');
+      }).catch(err => {
+        showToast('Ошибка копирования', true);
+      });
+    });
+  });
+
+  // Share functionality
+  const shareBtns = document.querySelectorAll('.btn-share');
+  shareBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const targetId = btn.dataset.shareTarget;
+      const targetEl = document.getElementById(targetId);
+      const text = targetEl ? targetEl.innerText.trim() : '';
+      if (!text || text === '-' || text === 'Здесь будет результат...') {
+        showToast('Нечем делиться!', true);
+        return;
+      }
+      if (navigator.share) {
+        navigator.share({
+          title: 'Crypto-Toolbox Результат',
+          text: text
         }).catch(err => {
-          showToast('Ошибка копирования', true);
+          console.error('Ошибка шаринга', err);
         });
+      } else {
+        showToast('Шаринг не поддерживается на этом устройстве', true);
       }
     });
   });
+
+  // Panic Button
+  const btnPanic = document.getElementById('btn-panic');
+  if (btnPanic) {
+    btnPanic.addEventListener('click', () => {
+      document.querySelectorAll('textarea').forEach(el => el.value = '');
+      document.querySelectorAll('input[type="text"], input[type="password"]').forEach(el => el.value = '');
+      document.querySelectorAll('.result-text').forEach(el => el.innerText = 'Здесь будет результат...');
+      document.querySelectorAll('.hash-val').forEach(el => el.innerText = '-');
+      document.getElementById('caesar-shift').value = 3;
+      document.getElementById('caesar-val').innerText = 3;
+      console.clear();
+      showToast('Все данные стерты!');
+    });
+  }
 
   // Show/Hide Password
   const toggleKeyBtn = document.getElementById('btn-toggle-key');
@@ -159,16 +201,26 @@ document.getElementById('btn-revmask').addEventListener('click', () => {
 });
 
 document.getElementById('btn-leetspeak').addEventListener('click', () => {
-  // Замена кириллицы на латиницу и букв на цифры
-  const map = {
-    'а': 'a', 'о': 'o', 'е': 'e', 'с': 'c', 'р': 'p', 'х': 'x', 'у': 'y', 'т': 't',
-    'А': 'A', 'О': 'O', 'Е': 'E', 'С': 'C', 'Р': 'P', 'Х': 'X', 'У': 'Y', 'Т': 'T',
+  // Двухэтапный Leetspeak
+  let text = anInput.value;
+  // Этап 1: Кириллица -> Латиница
+  const cyrToLat = {
+    'а': 'a', 'о': 'o', 'е': 'e', 'с': 'c', 'р': 'p', 'х': 'x', 'у': 'y', 'т': 't', 'в': 'b',
+    'А': 'A', 'О': 'O', 'Е': 'E', 'С': 'C', 'Р': 'P', 'Х': 'X', 'У': 'Y', 'Т': 'T', 'В': 'B'
+  };
+  let intermediate = '';
+  for (let char of text) {
+    intermediate += cyrToLat[char] || char;
+  }
+  
+  // Этап 2: Латиница -> Цифры
+  const latToNum = {
     'a': '4', 'e': '3', 'i': '1', 'o': '0', 's': '5', 't': '7', 'b': '8', 'g': '9',
     'A': '4', 'E': '3', 'I': '1', 'O': '0', 'S': '5', 'T': '7', 'B': '8', 'G': '9'
   };
   let res = '';
-  for (let char of anInput.value) {
-    res += map[char] || char;
+  for (let char of intermediate) {
+    res += latToNum[char] || char;
   }
   anResult.innerText = res;
 });
@@ -267,28 +319,42 @@ document.getElementById('btn-bin-enc').addEventListener('click', () => {
 
 document.getElementById('btn-bin-dec').addEventListener('click', () => {
   try {
-    const text = ttInput.value.trim().split(' ');
+    const rawInput = ttInput.value.trim();
+    if (!rawInput) {
+      ttResult.innerText = '';
+      return;
+    }
+    // Строгая валидация на бинарный ввод (0, 1 и пробелы)
+    if (!/^[01\s]+$/.test(rawInput)) {
+      throw new Error('Недопустимые символы. Разрешены только 0, 1 и пробелы.');
+    }
+    const text = rawInput.split(/\s+/);
     let res = '';
     for (let i = 0; i < text.length; i++) {
+      if (text[i].length !== 8 && text[i].length > 0) {
+        throw new Error('Группы должны состоять из 8 бит.');
+      }
       if (text[i]) {
         res += String.fromCharCode(parseInt(text[i], 2));
       }
     }
     ttResult.innerText = res;
   } catch (e) {
-    showToast('Ошибка декодирования Binary', true);
+    showToast(e.message || 'Ошибка декодирования Binary', true);
   }
 });
 
 // Caesar
 document.getElementById('btn-caesar-enc').addEventListener('click', () => {
   const shift = parseInt(document.getElementById('caesar-shift').value);
-  ttResult.innerText = caesarCipher(ttInput.value, shift);
+  const text = ttInput.value.replace(/ё/g, 'е').replace(/Ё/g, 'Е');
+  ttResult.innerText = caesarCipher(text, shift);
 });
 
 document.getElementById('btn-caesar-dec').addEventListener('click', () => {
   const shift = parseInt(document.getElementById('caesar-shift').value);
-  ttResult.innerText = caesarCipher(ttInput.value, (26 - shift) % 26);
+  const text = ttInput.value.replace(/ё/g, 'е').replace(/Ё/g, 'Е');
+  ttResult.innerText = caesarCipher(text, (26 - shift) % 26);
 });
 
 function caesarCipher(str, shift) {
@@ -324,7 +390,8 @@ document.getElementById('btn-vigenere-enc').addEventListener('click', () => {
     showToast('Введите ключевое слово!', true);
     return;
   }
-  ttResult.innerText = vigenereCipher(ttInput.value, key, true);
+  const text = ttInput.value.replace(/ё/g, 'е').replace(/Ё/g, 'Е');
+  ttResult.innerText = vigenereCipher(text, key.replace(/ё/g, 'е').replace(/Ё/g, 'Е'), true);
 });
 
 document.getElementById('btn-vigenere-dec').addEventListener('click', () => {
@@ -333,7 +400,8 @@ document.getElementById('btn-vigenere-dec').addEventListener('click', () => {
     showToast('Введите ключевое слово!', true);
     return;
   }
-  ttResult.innerText = vigenereCipher(ttInput.value, key, false);
+  const text = ttInput.value.replace(/ё/g, 'е').replace(/Ё/g, 'Е');
+  ttResult.innerText = vigenereCipher(text, key.replace(/ё/g, 'е').replace(/Ё/g, 'Е'), false);
 });
 
 function vigenereCipher(str, key, encrypt) {

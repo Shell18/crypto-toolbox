@@ -1,4 +1,4 @@
-const CACHE_NAME = 'crypto-toolbox-v1';
+const CACHE_NAME = 'crypto-toolbox-v2';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
