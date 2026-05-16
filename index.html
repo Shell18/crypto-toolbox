@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Crypto-Toolbox | PWA</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./styles.css">
+  <meta name="theme-color" content="#10b981">
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <!-- Crypto-JS Library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1 class="glitch" data-text="Crypto-Toolbox">Crypto-Toolbox</h1>
+      <p class="subtitle">Универсальный комбайн для шифрования, хеширования и маскировки текста</p>
+      
+      <nav class="tabs">
+        <button class="tab-btn active" data-target="module-antinoob">Анти-Нуб</button>
+        <button class="tab-btn" data-target="module-cryptopro">Крипто-Про</button>
+        <button class="tab-btn" data-target="module-hashing">Хеширование</button>
+        <button class="tab-btn" data-target="module-texttools">Инструменты текста</button>
+      </nav>
+    </header>
+
+    <main>
+      <!-- Module: Anti-Noob -->
+      <section id="module-antinoob" class="module active">
+        <h2>Анти-Нуб (Кодирование)</h2>
+        <div class="form-group">
+          <label for="antinoob-input">Исходный текст / Код</label>
+          <textarea id="antinoob-input" placeholder="Введите текст..."></textarea>
+        </div>
+        
+        <div class="btn-group">
+          <button class="btn" id="btn-base64-enc">Base64 Encode</button>
+          <button class="btn btn-secondary" id="btn-base64-dec">Base64 Decode</button>
+        </div>
+        <div class="btn-group">
+          <button class="btn" id="btn-hex-enc">Hex Encode</button>
+          <button class="btn btn-secondary" id="btn-hex-dec">Hex Decode</button>
+        </div>
+        <div class="btn-group">
+          <button class="btn" id="btn-revmask">Реверс-Маска</button>
+          <button class="btn" id="btn-leetspeak">Leetspeak (Замена)</button>
+        </div>
+
+        <div class="form-group">
+          <label>Результат</label>
+          <div class="result-box">
+            <div id="antinoob-result" class="result-text">Здесь будет результат...</div>
+            <button class="btn btn-copy" data-copy-target="antinoob-result">Копировать в буфер</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Module: Crypto-Pro -->
+      <section id="module-cryptopro" class="module">
+        <h2>Крипто-Про (Шифрование)</h2>
+        <div class="form-group">
+          <label for="crypto-input">Текст для шифрования / дешифрования</label>
+          <textarea id="crypto-input" placeholder="Введите секретный текст или шифр..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>Алгоритм</label>
+          <select id="crypto-algo" class="form-control" style="width: 100%; background: #060913; border: 1px solid var(--panel-border); color: var(--text-primary); padding: 1rem; font-family: var(--font-mono); font-size: 1rem; border-radius: 4px; margin-bottom: 1rem;">
+            <option value="AES">AES-256</option>
+            <option value="TripleDES">TripleDES</option>
+          </select>
+        </div>
+        
+        <div class="form-group">
+          <label for="crypto-key">Секретный ключ (пароль)</label>
+          <div class="input-group">
+            <input type="password" id="crypto-key" placeholder="Введите ключ...">
+            <button class="icon-btn" id="btn-toggle-key" title="Показать/Скрыть">👁️</button>
+          </div>
+        </div>
+
+        <div class="btn-group">
+          <button class="btn" id="btn-encrypt">Зашифровать</button>
+          <button class="btn btn-secondary" id="btn-decrypt">Расшифровать</button>
+        </div>
+
+        <div class="form-group">
+          <label>Результат</label>
+          <div class="result-box">
+            <div id="crypto-result" class="result-text">Здесь будет результат...</div>
+            <button class="btn btn-copy" data-copy-target="crypto-result">Копировать в буфер</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Module: Hashing -->
+      <section id="module-hashing" class="module">
+        <h2>Хеширование (В один конец)</h2>
+        <div class="form-group">
+          <label for="hash-input">Введите текст для мгновенного хеширования</label>
+          <textarea id="hash-input" placeholder="Начните вводить текст..."></textarea>
+        </div>
+
+        <div class="hash-list">
+          <div class="hash-item">
+            <div class="hash-label">MD5</div>
+            <div class="hash-val-row">
+              <div class="hash-val" id="hash-md5">-</div>
+              <button class="btn btn-secondary" data-copy-target="hash-md5">Копировать</button>
+            </div>
+          </div>
+          
+          <div class="hash-item">
+            <div class="hash-label">SHA-1</div>
+            <div class="hash-val-row">
+              <div class="hash-val" id="hash-sha1">-</div>
+              <button class="btn btn-secondary" data-copy-target="hash-sha1">Копировать</button>
+            </div>
+          </div>
+          
+          <div class="hash-item">
+            <div class="hash-label">SHA-256</div>
+            <div class="hash-val-row">
+              <div class="hash-val" id="hash-sha256">-</div>
+              <button class="btn btn-secondary" data-copy-target="hash-sha256">Копировать</button>
+            </div>
+          </div>
+          
+          <div class="hash-item">
+            <div class="hash-label">SHA-512</div>
+            <div class="hash-val-row">
+              <div class="hash-val" id="hash-sha512">-</div>
+              <button class="btn btn-secondary" data-copy-target="hash-sha512">Копировать</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Module: Text Tools -->
+      <section id="module-texttools" class="module">
+        <h2>Инструменты текста</h2>
+        <div class="form-group">
+          <label for="tt-input">Исходный текст</label>
+          <textarea id="tt-input" placeholder="Введите текст..."></textarea>
+        </div>
+
+        <div class="btn-group">
+          <button class="btn" id="btn-bin-enc">Text -> Binary</button>
+          <button class="btn btn-secondary" id="btn-bin-dec">Binary -> Text</button>
+        </div>
+
+        <div class="form-group" style="margin-top: 2rem; border-top: 1px solid var(--panel-border); padding-top: 1.5rem;">
+          <label>Шифр Цезаря (Смещение: <span id="caesar-val" class="range-val">3</span>)</label>
+          <input type="range" id="caesar-shift" min="1" max="25" value="3">
+          <div class="btn-group" style="margin-top: 1rem;">
+            <button class="btn" id="btn-caesar-enc">Цезарь: Зашифровать</button>
+            <button class="btn btn-secondary" id="btn-caesar-dec">Цезарь: Расшифровать</button>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-top: 2rem; border-top: 1px solid var(--panel-border); padding-top: 1.5rem;">
+          <label for="vigenere-key">Шифр Виженера (Ключевое слово)</label>
+          <input type="text" id="vigenere-key" placeholder="Например: SECRET">
+          <div class="btn-group" style="margin-top: 1rem;">
+            <button class="btn" id="btn-vigenere-enc">Виженер: Зашифровать</button>
+            <button class="btn btn-secondary" id="btn-vigenere-dec">Виженер: Расшифровать</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Результат</label>
+          <div class="result-box">
+            <div id="tt-result" class="result-text">Здесь будет результат...</div>
+            <button class="btn btn-copy" data-copy-target="tt-result">Копировать в буфер</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer>
+    <div class="privacy-notice">
+      <span class="icon">🛡️</span>
+      <div>
+        <strong>Конфиденциальность 100% (Zero-Knowledge):</strong> 
+        Все процессы выполняются локально в вашем браузере. Никакие данные не покидают ваше устройство.
+      </div>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast">Сообщение</div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
