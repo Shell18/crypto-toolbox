@@ -187,6 +187,7 @@ function updateCrypto() {
   $('pick-file').hidden = Boolean(sourceFile || text);
   $('picked-file').hidden = !sourceFile;
   $('btn-generate').hidden = !encrypting || Boolean(key);
+  $('cipher-note').hidden = !encrypting;
   $('legacy-field').hidden = encrypting || Boolean(sourceFile) || !Cipher.isLegacyMessage(text);
 
   const strength = encrypting && key ? Passwords.strength(key) : { level: 0, label: '' };
@@ -276,13 +277,17 @@ $('btn-crypto').addEventListener('click', async () => {
       show = () => showFileResult({ name: 'encrypted.ctb', blob }); // настоящее имя скрыто внутри
     } else if (file) {
       const opened = await Cipher.decryptFile(file, key);
-      show = () => showFileResult(opened);
+      show = () => {
+        showFileResult(opened);
+        setNote('crypto-result-note', 'Расшифровано, алгоритм: ' + opened.cipher);
+      };
     } else if (encrypting) {
       const message = await Cipher.encryptText(text, key);
       show = () => setResult('crypto-result', message);
     } else {
       const opened = await Cipher.decryptText(text, key, $('legacy-algo').value);
-      show = () => setResult('crypto-result', opened.text);
+      show = () => setResult('crypto-result', opened.text,
+        'Расшифровано, алгоритм: ' + (opened.name === 'AES' ? 'AES-256, старый формат' : opened.name));
     }
   } catch (e) {
     show = () => setNote('crypto-result-note', encrypting

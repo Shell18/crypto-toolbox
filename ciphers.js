@@ -155,9 +155,10 @@ const Cipher = (() => {
   async function decryptFile(file, password) {
     const bytes = new Uint8Array(await file.arrayBuffer());
     if (!equal(bytes.subarray(0, FILE_MAGIC.length), FILE_MAGIC)) throw new Error('Неизвестный формат');
-    const { data } = await open(bytes.subarray(FILE_MAGIC.length), password, FILE_MAGIC);
+    const { data, name: cipher } = await open(bytes.subarray(FILE_MAGIC.length), password, FILE_MAGIC);
     const nameEnd = 2 + new DataView(data.buffer, data.byteOffset).getUint16(0);
     return {
+      cipher,
       name: new TextDecoder().decode(data.subarray(2, nameEnd)),
       blob: new Blob([data.subarray(nameEnd)], { type: 'application/octet-stream' })
     };
