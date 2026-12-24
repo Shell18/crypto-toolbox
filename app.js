@@ -187,9 +187,7 @@ function updateCrypto() {
   $('pick-file').hidden = Boolean(sourceFile || text);
   $('picked-file').hidden = !sourceFile;
   $('btn-generate').hidden = !encrypting || Boolean(key);
-  $('algo-field').hidden = !encrypting || Boolean(sourceFile);
   $('legacy-field').hidden = encrypting || Boolean(sourceFile) || !Cipher.isLegacyMessage(text);
-  $('crypto-warning').hidden = $('algo-field').hidden || !Cipher.isLegacy($('crypto-algo').value);
 
   const strength = encrypting && key ? Passwords.strength(key) : { level: 0, label: '' };
   $('key-strength').textContent = strength.label;
@@ -203,7 +201,7 @@ $('crypto-input').addEventListener('input', () => {
   updateCrypto();
 });
 onChoice('crypto-mode', updateCrypto);
-['crypto-key', 'crypto-algo', 'legacy-algo'].forEach(id => $(id).addEventListener('input', updateCrypto));
+['crypto-key', 'legacy-algo'].forEach(id => $(id).addEventListener('input', updateCrypto));
 $('crypto-key').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') $('btn-crypto').click();
 });
@@ -280,7 +278,7 @@ $('btn-crypto').addEventListener('click', async () => {
       const opened = await Cipher.decryptFile(file, key);
       show = () => showFileResult(opened);
     } else if (encrypting) {
-      const message = await Cipher.encryptText(text, key, $('crypto-algo').value);
+      const message = await Cipher.encryptText(text, key);
       show = () => setResult('crypto-result', message);
     } else {
       const opened = await Cipher.decryptText(text, key, $('legacy-algo').value);

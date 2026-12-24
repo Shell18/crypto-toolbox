@@ -22,22 +22,21 @@ const saved = JSON.parse(read('tests/messages.json'));
 // Если тест упал, пользователи не смогут прочитать свои старые сообщения.
 for (const [name, message] of Object.entries(saved.messages)) {
   test(`старое сообщение читается: ${name}`, async () => {
-    const legacy = Cipher.isLegacy(name) ? name : undefined;
+    // Старый формат не хранит название алгоритма, его указывает пользователь
+    const legacy = Cipher.isLegacyMessage(message) ? name : undefined;
     assert.equal((await Cipher.decryptText(message, saved.password, legacy)).text, saved.text);
-  });
-
-  test(`шифрование и расшифровка: ${name}`, async () => {
-    const legacy = Cipher.isLegacy(name) ? name : undefined;
-    const message = await Cipher.encryptText(TEXT, 'ключ', name);
-    assert.ok(Cipher.isMessage(message));
-    assert.equal((await Cipher.decryptText(message, 'ключ', legacy)).text, TEXT);
-    if (!legacy) {
-      await assert.rejects(Cipher.decryptText(message, 'не тот', legacy));
-      const changed = message.slice(0, -3) + (message.at(-3) === 'A' ? 'B' : 'A') + message.slice(-2);
-      await assert.rejects(Cipher.decryptText(changed, 'ключ'));
-    }
+    if (legacy) return;
+    await assert.rejects(Cipher.decryptText(message, 'не тот'));
+    const changed = message.slice(0, -3) + (message.at(-3) === 'A' ? 'B' : 'A') + message.slice(-2);
+    await assert.rejects(Cipher.decryptText(changed, saved.password));
   });
 }
+
+test('шифрование и расшифровка текста', async () => {
+  const message = await Cipher.encryptText(TEXT, 'ключ');
+  assert.ok(Cipher.isMessage(message));
+  assert.deepEqual({ ...await Cipher.decryptText(message, 'ключ') }, { text: TEXT, name: 'AES-256-GCM' });
+});
 
 test('файл: содержимое и имя восстанавливаются, подмена обнаруживается', async () => {
   const bytes = crypto.getRandomValues(new Uint8Array(60000));

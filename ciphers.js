@@ -30,49 +30,38 @@ const Cipher = (() => {
   };
 
   // Шифры со встроенной проверкой целостности
-  const aead = (fn) => ({
-    seal: (key, nonce, header, data) => fn(key.subarray(0, 32), nonce, header).encrypt(data),
-    open: (key, nonce, header, data) => fn(key.subarray(0, 32), nonce, header).decrypt(data)
-  });
+  const aead = (fn) => (key, nonce, header, data) => fn(key.subarray(0, 32), nonce, header).decrypt(data);
 
   // Встроенный в браузер AES-GCM: тот же результат, но намного быстрее на больших файлах
-  const softwareGcm = aead(Noble.gcm);
   const nativeGcm = (usage) => async (key, nonce, header, data) => {
-    if (!crypto.subtle) return softwareGcm[usage === 'encrypt' ? 'seal' : 'open'](key, nonce, header, data);
+    if (!crypto.subtle) return Noble.gcm(key.subarray(0, 32), nonce, header)[usage](data);
     const aesKey = await crypto.subtle.importKey('raw', key.subarray(0, 32), 'AES-GCM', false, [usage]);
     return new Uint8Array(await crypto.subtle[usage](
       { name: 'AES-GCM', iv: nonce, additionalData: header }, aesKey, data));
   };
 
-  // CBC и CTR сами подмену не замечают, поэтому добавляем HMAC (encrypt-then-MAC)
-  const withHmac = (fn) => {
-    const mac = (key, header, data) =>
-      Noble.hmac(Noble.sha256, key.subarray(32, 64), concat(header, data));
-    return {
-      seal: (key, nonce, header, data) => {
-        const encrypted = fn(key.subarray(0, 32), nonce).encrypt(data);
-        return concat(encrypted, mac(key, header, encrypted));
-      },
-      open: (key, nonce, header, data) => {
-        if (data.length < TAG_LENGTH) throw new Error('Шифр обрезан');
-        const encrypted = data.subarray(0, -TAG_LENGTH);
-        if (!equal(mac(key, header, encrypted), data.subarray(-TAG_LENGTH))) {
-          throw new Error('Неверный HMAC');
-        }
-        return fn(key.subarray(0, 32), nonce).decrypt(encrypted);
-      }
-    };
+  // CBC и CTR сами подмену не замечают, их проверяет HMAC
+  const withHmac = (fn) => (key, nonce, header, data) => {
+    if (data.length < TAG_LENGTH) throw new Error('Шифр обрезан');
+    const encrypted = data.subarray(0, -TAG_LENGTH);
+    const tag = Noble.hmac(Noble.sha256, key.subarray(32, 64), concat(header, encrypted));
+    if (!equal(tag, data.subarray(-TAG_LENGTH))) throw new Error('Неверный HMAC');
+    return fn(key.subarray(0, 32), nonce).decrypt(encrypted);
   };
 
+  // Шифруем всегда AES-256-GCM. Остальные алгоритмы были в версии v3–v4 и нужны,
+  // чтобы читать отправленные сообщения.
   // id записан внутри зашифрованных сообщений: существующие номера не менять!
   const MODERN = {
-    'AES-256-GCM':        { id: 1, nonceLength: 12, seal: nativeGcm('encrypt'), open: nativeGcm('decrypt') },
-    'AES-256-GCM-SIV':    { id: 2, nonceLength: 12, ...aead(Noble.gcmsiv) },
-    'AES-256-CBC-HMAC':   { id: 3, nonceLength: 16, ...withHmac(Noble.cbc) },
-    'AES-256-CTR-HMAC':   { id: 4, nonceLength: 16, ...withHmac(Noble.ctr) },
-    'ChaCha20-Poly1305':  { id: 5, nonceLength: 12, ...aead(Noble.chacha20poly1305) },
-    'XChaCha20-Poly1305': { id: 6, nonceLength: 24, ...aead(Noble.xchacha20poly1305) }
+    'AES-256-GCM':        { id: 1, nonceLength: 12, open: nativeGcm('decrypt') },
+    'AES-256-GCM-SIV':    { id: 2, nonceLength: 12, open: aead(Noble.gcmsiv) },
+    'AES-256-CBC-HMAC':   { id: 3, nonceLength: 16, open: withHmac(Noble.cbc) },
+    'AES-256-CTR-HMAC':   { id: 4, nonceLength: 16, open: withHmac(Noble.ctr) },
+    'ChaCha20-Poly1305':  { id: 5, nonceLength: 12, open: aead(Noble.chacha20poly1305) },
+    'XChaCha20-Poly1305': { id: 6, nonceLength: 24, open: aead(Noble.xchacha20poly1305) }
   };
+
+  const sealGcm = nativeGcm('encrypt');
 
   // Старый формат crypto-js: слабая защита пароля и нет проверки целостности
   const LEGACY = {
@@ -106,8 +95,8 @@ const Cipher = (() => {
   }
 
   // magic отличает файл от текста и тоже защищён от подмены
-  async function seal(data, password, name, magic = new Uint8Array(0)) {
-    const algo = MODERN[name];
+  async function seal(data, password, magic = new Uint8Array(0)) {
+    const algo = MODERN['AES-256-GCM'];
     const prefix = new Uint8Array(5);
     prefix[0] = algo.id;
     new DataView(prefix.buffer).setUint32(1, ITERATIONS);
@@ -115,7 +104,7 @@ const Cipher = (() => {
     const nonce = crypto.getRandomValues(new Uint8Array(algo.nonceLength));
     const header = concat(prefix, salt, nonce);
     const key = await deriveKey(password, salt, ITERATIONS);
-    return { header, data: await algo.seal(key, nonce, concat(magic, header), data) };
+    return { header, data: await sealGcm(key, nonce, concat(magic, header), data) };
   }
 
   async function open(bytes, password, magic = new Uint8Array(0)) {
@@ -135,11 +124,8 @@ const Cipher = (() => {
     return { data, name };
   }
 
-  async function encryptText(text, password, name) {
-    if (Object.hasOwn(LEGACY, name)) {
-      return LEGACY[name].encrypt(text, password).toString();
-    }
-    const sealed = await seal(new TextEncoder().encode(text), password, name);
+  async function encryptText(text, password) {
+    const sealed = await seal(new TextEncoder().encode(text), password);
     return PREFIX + toBase64Url(concat(sealed.header, sealed.data));
   }
 
@@ -162,7 +148,7 @@ const Cipher = (() => {
     const nameLength = new Uint8Array(2);
     new DataView(nameLength.buffer).setUint16(0, name.length);
     const plain = new Uint8Array(await new Blob([nameLength, name, file]).arrayBuffer());
-    const { header, data } = await seal(plain, password, 'AES-256-GCM', FILE_MAGIC);
+    const { header, data } = await seal(plain, password, FILE_MAGIC);
     return new Blob([FILE_MAGIC, header, data], { type: 'application/octet-stream' });
   }
 
@@ -190,7 +176,6 @@ const Cipher = (() => {
     encryptFile,
     decryptFile,
     isEncryptedFile,
-    isLegacy: (name) => Object.hasOwn(LEGACY, name),
     isLegacyMessage,
     isMessage: (text) => text.trimStart().startsWith(PREFIX) || isLegacyMessage(text)
   };

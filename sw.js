@@ -1,7 +1,7 @@
 // После любого изменения файлов увеличьте номер версии,
 // иначе у пользователей останется старая копия из кеша.
 const CACHE_PREFIX = 'crypto-toolbox-';
-const CACHE_NAME = CACHE_PREFIX + 'v4';
+const CACHE_NAME = CACHE_PREFIX + 'v5';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

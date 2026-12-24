@@ -77,26 +77,6 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M16 7l3 3"/></svg>
           <span>Придумать надёжный пароль</span>
         </button>
-        <label class="row" id="algo-field">
-          <span>Алгоритм</span>
-          <select id="crypto-algo">
-            <optgroup label="Современные">
-              <option value="AES-256-GCM">AES-256-GCM</option>
-              <option value="AES-256-GCM-SIV">AES-256-GCM-SIV</option>
-              <option value="AES-256-CBC-HMAC">AES-256-CBC + HMAC</option>
-              <option value="AES-256-CTR-HMAC">AES-256-CTR + HMAC</option>
-              <option value="ChaCha20-Poly1305">ChaCha20-Poly1305</option>
-              <option value="XChaCha20-Poly1305">XChaCha20-Poly1305</option>
-            </optgroup>
-            <optgroup label="Устаревшие">
-              <option value="AES">AES-256, старый формат</option>
-              <option value="TripleDES">TripleDES</option>
-              <option value="Blowfish">Blowfish</option>
-              <option value="Rabbit">Rabbit</option>
-              <option value="RC4">RC4</option>
-            </optgroup>
-          </select>
-        </label>
         <label class="row" id="legacy-field" hidden>
           <span>Старый алгоритм</span>
           <select id="legacy-algo">
@@ -109,7 +89,6 @@
         </label>
       </div>
       <p id="key-strength" class="note strength" role="status"></p>
-      <p id="crypto-warning" class="note error" hidden>Устаревший алгоритм: защита слабая, подмену сообщения не видно.</p>
 
       <button type="button" class="btn btn-primary" id="btn-crypto">Зашифровать</button>
 
