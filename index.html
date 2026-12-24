@@ -4,253 +4,267 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Crypto-Toolbox</title>
-  <!-- Запрещаем странице любые сетевые запросы из скриптов и отправку форм -->
-  <meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <!-- Браузер запускает только файлы самого проекта и не даёт скриптам выходить в сеть.
+       «file:» нужен, чтобы скачанная копия открывалась с диска. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; img-src 'self' file:; manifest-src 'self' file:; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <meta name="referrer" content="no-referrer">
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon-180.png">
   <link rel="stylesheet" href="./styles.css">
-  <meta name="theme-color" content="#0b0f19">
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 </head>
 <body>
-  <header class="topbar">
-    <h1>Crypto-Toolbox</h1>
-    <button type="button" class="btn btn-danger" id="btn-panic">Стереть всё</button>
-  </header>
+  <nav class="nav" aria-label="Разделы">
+    <p class="brand">Crypto-Toolbox</p>
+    <a href="#encrypt" data-section="encrypt">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+      <span class="nav-title">Шифрование</span>
+      <span class="nav-desc">Текст и файлы под паролем</span>
+    </a>
+    <a href="#encode" data-section="encode">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg>
+      <span class="nav-title">Кодирование</span>
+      <span class="nav-desc">Base64, Hex, Binary</span>
+    </a>
+    <a href="#hash" data-section="hash">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 7 20M17 4l-2 16M4 9h16M3 15h16"/></svg>
+      <span class="nav-title">Хеши</span>
+      <span class="nav-desc">Отпечаток текста</span>
+    </a>
+    <a href="#classic" data-section="classic">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14"/></svg>
+      <span class="nav-title">Классика</span>
+      <span class="nav-desc">Цезарь и Виженер</span>
+    </a>
+  </nav>
 
-  <div class="layout">
-    <nav class="nav" aria-label="Разделы">
-      <a href="#encrypt" data-section="encrypt">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
-        <span class="nav-title">Шифрование</span>
-        <span class="nav-desc">Защита паролем</span>
-      </a>
-      <a href="#encode" data-section="encode">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>
-        <span class="nav-title">Кодирование</span>
-        <span class="nav-desc">Base64, Hex, Binary</span>
-      </a>
-      <a href="#hash" data-section="hash">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 7 20M17 4l-2 16M4 9h16M3 15h16"/></svg>
-        <span class="nav-title">Хеши</span>
-        <span class="nav-desc">MD5, SHA</span>
-      </a>
-      <a href="#classic" data-section="classic">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19 9 5l5 14M6 14h6M17 9v10M14 12l3-3 3 3"/></svg>
-        <span class="nav-title">Классика</span>
-        <span class="nav-desc">Цезарь, Виженер</span>
-      </a>
-    </nav>
+  <main>
+    <button type="button" class="erase" id="btn-erase" hidden>Стереть</button>
 
-    <main>
-      <section id="section-encrypt" class="section">
-        <h2>Шифрование</h2>
-        <p class="lead">Закрывает текст паролем. Прочитать его сможет только тот, кто знает пароль.</p>
+    <section id="section-encrypt" class="section">
+      <h1>Шифрование</h1>
+      <p class="lead">Прочитать сможет только тот, кто знает пароль.</p>
         <div class="segmented" role="radiogroup" aria-label="Что сделать">
           <label><input type="radio" name="crypto-mode" value="encode" checked><span>Зашифровать</span></label>
           <label><input type="radio" name="crypto-mode" value="decode"><span>Расшифровать</span></label>
         </div>
-        <div class="field">
-          <div class="field-head">
-            <label for="crypto-input">Текст</label>
-            <div class="field-tools">
-              <button type="button" class="link-btn" data-paste="crypto-input">Вставить</button>
-              <button type="button" class="link-btn" data-clear="crypto-input">Очистить</button>
-            </div>
-          </div>
-          <textarea id="crypto-input" rows="4" placeholder="Введите или вставьте текст" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
-        </div>
 
-        <div class="field">
-          <label for="crypto-key">Пароль</label>
-          <div class="password">
-            <input type="password" id="crypto-key" placeholder="Лучше длинная фраза" autocomplete="off" autocapitalize="off" spellcheck="false">
-            <button type="button" class="link-btn" id="btn-toggle-key">Показать</button>
-          </div>
+      <div class="group" id="crypto-source">
+        <div class="field" id="crypto-text-field">
+          <textarea id="crypto-input" rows="4" aria-label="Текст" placeholder="Текст" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+          <button type="button" class="field-btn" data-field="crypto-input"></button>
         </div>
+        <label class="row row-action" id="pick-file">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5"/></svg>
+          <span>Выбрать файл</span>
+          <input type="file" id="crypto-file">
+        </label>
+        <div class="row" id="picked-file" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5"/></svg>
+          <span class="row-main"><span id="file-name"></span><small id="file-size"></small></span>
+          <button type="button" class="text-btn" id="btn-remove-file">Убрать</button>
+        </div>
+      </div>
 
-        <div class="field" id="algo-field">
-          <label for="crypto-algo">Алгоритм</label>
+      <div class="group">
+        <div class="row">
+          <input type="password" id="crypto-key" aria-label="Пароль" placeholder="Пароль" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <button type="button" class="text-btn" id="btn-toggle-key">Показать</button>
+        </div>
+        <button type="button" class="row row-action" id="btn-generate">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M16 7l3 3"/></svg>
+          <span>Придумать надёжный пароль</span>
+        </button>
+        <label class="row" id="algo-field">
+          <span>Алгоритм</span>
           <select id="crypto-algo">
             <optgroup label="Современные">
-              <option value="AES-256-GCM">AES-256-GCM (рекомендуется)</option>
+              <option value="AES-256-GCM">AES-256-GCM</option>
               <option value="AES-256-GCM-SIV">AES-256-GCM-SIV</option>
-              <option value="AES-256-CBC-HMAC">AES-256-CBC + HMAC-SHA256</option>
-              <option value="AES-256-CTR-HMAC">AES-256-CTR + HMAC-SHA256</option>
+              <option value="AES-256-CBC-HMAC">AES-256-CBC + HMAC</option>
+              <option value="AES-256-CTR-HMAC">AES-256-CTR + HMAC</option>
               <option value="ChaCha20-Poly1305">ChaCha20-Poly1305</option>
               <option value="XChaCha20-Poly1305">XChaCha20-Poly1305</option>
             </optgroup>
-            <optgroup label="Устаревшие, для совместимости">
-              <option value="AES">AES-256 (старый формат)</option>
+            <optgroup label="Устаревшие">
+              <option value="AES">AES-256, старый формат</option>
               <option value="TripleDES">TripleDES</option>
               <option value="Blowfish">Blowfish</option>
               <option value="Rabbit">Rabbit</option>
               <option value="RC4">RC4</option>
             </optgroup>
           </select>
-          <p id="crypto-warning" class="hint hint-warning" hidden>Слабая защита: пароль легче подобрать, а подмену шифра не видно.</p>
-        </div>
-
-        <div class="field" id="legacy-field" hidden>
-          <label for="legacy-algo">Сообщение в старом формате. Чем оно зашифровано?</label>
+        </label>
+        <label class="row" id="legacy-field" hidden>
+          <span>Старый алгоритм</span>
           <select id="legacy-algo">
-            <option value="AES">AES-256</option>
-            <option value="TripleDES">TripleDES</option>
-            <option value="Blowfish">Blowfish</option>
-            <option value="Rabbit">Rabbit</option>
-            <option value="RC4">RC4</option>
+              <option value="AES">AES-256, старый формат</option>
+              <option value="TripleDES">TripleDES</option>
+              <option value="Blowfish">Blowfish</option>
+              <option value="Rabbit">Rabbit</option>
+              <option value="RC4">RC4</option>
           </select>
-        </div>
+        </label>
+      </div>
+      <p id="key-strength" class="note strength" role="status"></p>
+      <p id="crypto-warning" class="note error" hidden>Устаревший алгоритм: защита слабая, подмену сообщения не видно.</p>
 
-        <button type="button" class="btn btn-primary btn-wide" id="btn-crypto">Зашифровать</button>
-        <div class="field">
-          <div class="field-head"><span class="label">Результат</span></div>
-          <div id="crypto-result" class="result" data-empty="Здесь появится результат" aria-live="polite"></div>
-          <p id="crypto-result-note" class="note" role="status"></p>
+      <button type="button" class="btn btn-primary" id="btn-crypto">Зашифровать</button>
+
+        <div class="result-block" id="crypto-result-block" hidden>
+          <h2>Результат</h2>
+          <div class="group">
+            <div id="crypto-result" class="result" aria-live="polite"></div>
+          </div>
           <div class="actions">
             <button type="button" class="btn" data-copy="crypto-result">Копировать</button>
             <button type="button" class="btn" data-share="crypto-result">Поделиться</button>
+            <button type="button" class="btn" id="btn-qr">QR-код</button>
           </div>
         </div>
-      </section>
-
-      <section id="section-encode" class="section" hidden>
-        <h2>Кодирование</h2>
-        <p class="lead">Меняет вид текста. Это не защита: раскодировать может любой, пароль не нужен.</p>
-        <fieldset class="field">
-          <legend class="label">Метод</legend>
-          <div class="chips">
-            <label><input type="radio" name="encode-method" value="base64" checked><span>Base64</span></label>
-            <label><input type="radio" name="encode-method" value="hex"><span>Hex</span></label>
-            <label><input type="radio" name="encode-method" value="binary"><span>Binary</span></label>
-            <label><input type="radio" name="encode-method" value="reverse"><span>Реверс-маска</span></label>
-            <label><input type="radio" name="encode-method" value="leet"><span>Leetspeak</span></label>
+        <p id="crypto-result-note" class="note" role="status"></p>
+      <div class="result-block" id="file-result" hidden>
+        <h2>Результат</h2>
+        <div class="group">
+          <div class="row">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5"/></svg>
+            <span class="row-main"><span id="result-name"></span><small id="result-size"></small></span>
           </div>
-          <p id="encode-method-hint" class="hint"></p>
-        </fieldset>
-        <div id="encode-mode-field">
+        </div>
+        <div class="actions">
+          <button type="button" class="btn" id="btn-save-file">Сохранить</button>
+          <button type="button" class="btn" id="btn-share-file">Поделиться</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="section-encode" class="section" hidden>
+      <h1>Кодирование</h1>
+      <p class="lead">Меняет вид текста. Это не защита: прочитать может любой.</p>
+      <div class="chips" role="radiogroup" aria-label="Метод">
+        <label><input type="radio" name="encode-method" value="base64" checked><span>Base64</span></label>
+        <label><input type="radio" name="encode-method" value="hex"><span>Hex</span></label>
+        <label><input type="radio" name="encode-method" value="binary"><span>Binary</span></label>
+        <label><input type="radio" name="encode-method" value="reverse"><span>Реверс-маска</span></label>
+        <label><input type="radio" name="encode-method" value="leet"><span>Leetspeak</span></label>
+      </div>
+      <div id="encode-mode-field">
         <div class="segmented" role="radiogroup" aria-label="Что сделать">
           <label><input type="radio" name="encode-mode" value="encode" checked><span>В код</span></label>
           <label><input type="radio" name="encode-mode" value="decode"><span>В текст</span></label>
         </div>
-        </div>
+      </div>
+      <div class="group">
         <div class="field">
-          <div class="field-head">
-            <label for="encode-input">Исходный текст</label>
-            <div class="field-tools">
-              <button type="button" class="link-btn" data-paste="encode-input">Вставить</button>
-              <button type="button" class="link-btn" data-clear="encode-input">Очистить</button>
-            </div>
+          <textarea id="encode-input" rows="4" aria-label="Текст" placeholder="Текст" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+          <button type="button" class="field-btn" data-field="encode-input"></button>
+        </div>
+      </div>
+      <p id="encode-hint" class="note"></p>
+        <div class="result-block" id="encode-result-block" hidden>
+          <h2>Результат</h2>
+          <div class="group">
+            <div id="encode-result" class="result" aria-live="polite"></div>
           </div>
-          <textarea id="encode-input" rows="4" placeholder="Введите или вставьте текст" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
-        </div>
-        <div class="field">
-          <div class="field-head"><span class="label">Результат</span></div>
-          <div id="encode-result" class="result" data-empty="Здесь появится результат" aria-live="polite"></div>
-          <p id="encode-result-note" class="note" role="status"></p>
           <div class="actions">
             <button type="button" class="btn" data-copy="encode-result">Копировать</button>
             <button type="button" class="btn" data-share="encode-result">Поделиться</button>
           </div>
         </div>
-      </section>
+        <p id="encode-result-note" class="note" role="status"></p>
+    </section>
 
-      <section id="section-hash" class="section" hidden>
-        <h2>Хеши</h2>
-        <p class="lead">Отпечаток текста для сверки. Получить из него исходный текст нельзя.</p>
+    <section id="section-hash" class="section" hidden>
+      <h1>Хеши</h1>
+      <p class="lead">Отпечаток текста для сверки. Восстановить по нему текст нельзя.</p>
+      <div class="group">
         <div class="field">
-          <div class="field-head">
-            <label for="hash-input">Исходный текст</label>
-            <div class="field-tools">
-              <button type="button" class="link-btn" data-paste="hash-input">Вставить</button>
-              <button type="button" class="link-btn" data-clear="hash-input">Очистить</button>
-            </div>
-          </div>
-          <textarea id="hash-input" rows="4" placeholder="Начните вводить текст" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+          <textarea id="hash-input" rows="4" aria-label="Текст" placeholder="Текст" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+          <button type="button" class="field-btn" data-field="hash-input"></button>
         </div>
-        <div class="hash">
-          <div class="field-head">
-            <span class="label">MD5 <small>устарел</small></span>
-            <button type="button" class="link-btn" data-copy="hash-md5">Копировать</button>
-          </div>
-          <div id="hash-md5" class="result" data-empty="—"></div>
+      </div>
+      <div class="group" id="hash-list" hidden>
+        <div class="row">
+          <span class="row-main"><small>SHA-256</small><span id="hash-sha256" class="hash"></span></span>
+          <button type="button" class="text-btn" data-copy="hash-sha256" aria-label="Копировать SHA-256">Копировать</button>
         </div>
-        <div class="hash">
-          <div class="field-head">
-            <span class="label">SHA-1 <small>устарел</small></span>
-            <button type="button" class="link-btn" data-copy="hash-sha1">Копировать</button>
-          </div>
-          <div id="hash-sha1" class="result" data-empty="—"></div>
+        <div class="row">
+          <span class="row-main"><small>SHA-512</small><span id="hash-sha512" class="hash"></span></span>
+          <button type="button" class="text-btn" data-copy="hash-sha512" aria-label="Копировать SHA-512">Копировать</button>
         </div>
-        <div class="hash">
-          <div class="field-head">
-            <span class="label">SHA-256</span>
-            <button type="button" class="link-btn" data-copy="hash-sha256">Копировать</button>
-          </div>
-          <div id="hash-sha256" class="result" data-empty="—"></div>
+        <div class="row">
+          <span class="row-main"><small>SHA-1, устарел</small><span id="hash-sha1" class="hash"></span></span>
+          <button type="button" class="text-btn" data-copy="hash-sha1" aria-label="Копировать SHA-1, устарел">Копировать</button>
         </div>
-        <div class="hash">
-          <div class="field-head">
-            <span class="label">SHA-512</span>
-            <button type="button" class="link-btn" data-copy="hash-sha512">Копировать</button>
-          </div>
-          <div id="hash-sha512" class="result" data-empty="—"></div>
+        <div class="row">
+          <span class="row-main"><small>MD5, устарел</small><span id="hash-md5" class="hash"></span></span>
+          <button type="button" class="text-btn" data-copy="hash-md5" aria-label="Копировать MD5, устарел">Копировать</button>
         </div>
-      </section>
+      </div>
+    </section>
 
-      <section id="section-classic" class="section" hidden>
-        <h2>Классические шифры</h2>
-        <p class="lead">Исторические шифры для игр и учёбы. Их легко взломать, для секретов есть раздел «Шифрование».</p>
-        <fieldset class="field">
-          <legend class="label">Метод</legend>
-          <div class="chips">
-            <label><input type="radio" name="classic-method" value="caesar" checked><span>Цезарь</span></label>
-            <label><input type="radio" name="classic-method" value="vigenere"><span>Виженер</span></label>
-          </div>
-          <p id="classic-method-hint" class="hint"></p>
-        </fieldset>
+    <section id="section-classic" class="section" hidden>
+      <h1>Классика</h1>
+      <p class="lead">Шифры для игр и учёбы. Их легко взломать.</p>
+      <div class="chips" role="radiogroup" aria-label="Метод">
+        <label><input type="radio" name="classic-method" value="caesar" checked><span>Цезарь</span></label>
+        <label><input type="radio" name="classic-method" value="vigenere"><span>Виженер</span></label>
+      </div>
         <div class="segmented" role="radiogroup" aria-label="Что сделать">
           <label><input type="radio" name="classic-mode" value="encode" checked><span>Зашифровать</span></label>
           <label><input type="radio" name="classic-mode" value="decode"><span>Расшифровать</span></label>
         </div>
-        <div class="field" id="caesar-field">
-          <label for="caesar-shift">Сдвиг: <output id="caesar-val" for="caesar-shift">3</output></label>
+      <div class="group">
+        <div class="field">
+          <textarea id="classic-input" rows="4" aria-label="Текст" placeholder="Текст" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+          <button type="button" class="field-btn" data-field="classic-input"></button>
+        </div>
+        <label class="row" id="caesar-field">
+          <span>Сдвиг</span>
           <input type="range" id="caesar-shift" min="1" max="25" value="3">
+          <output id="caesar-val" for="caesar-shift">3</output>
+        </label>
+        <div class="row" id="vigenere-field" hidden>
+          <input type="text" id="vigenere-key" aria-label="Ключевое слово" placeholder="Ключевое слово" autocomplete="off" autocapitalize="off" spellcheck="false">
         </div>
-        <div class="field" id="vigenere-field" hidden>
-          <label for="vigenere-key">Ключевое слово</label>
-          <input type="text" id="vigenere-key" placeholder="Например: SECRET" autocomplete="off" autocapitalize="off" spellcheck="false">
-        </div>
-        <div class="field">
-          <div class="field-head">
-            <label for="classic-input">Исходный текст</label>
-            <div class="field-tools">
-              <button type="button" class="link-btn" data-paste="classic-input">Вставить</button>
-              <button type="button" class="link-btn" data-clear="classic-input">Очистить</button>
-            </div>
+      </div>
+        <div class="result-block" id="classic-result-block" hidden>
+          <h2>Результат</h2>
+          <div class="group">
+            <div id="classic-result" class="result" aria-live="polite"></div>
           </div>
-          <textarea id="classic-input" rows="4" placeholder="Введите или вставьте текст" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
-        </div>
-        <div class="field">
-          <div class="field-head"><span class="label">Результат</span></div>
-          <div id="classic-result" class="result" data-empty="Здесь появится результат" aria-live="polite"></div>
-          <p id="classic-result-note" class="note" role="status"></p>
           <div class="actions">
             <button type="button" class="btn" data-copy="classic-result">Копировать</button>
             <button type="button" class="btn" data-share="classic-result">Поделиться</button>
           </div>
         </div>
-      </section>
+        <p id="classic-result-note" class="note" role="status"></p>
+    </section>
 
-      <p class="privacy">Всё считается на вашем устройстве. Текст и пароли никуда не отправляются, интернет не нужен.</p>
-    </main>
+    <p class="privacy">Всё считается на вашем устройстве и никуда не отправляется.</p>
+  </main>
+
+  <dialog id="qr-dialog" aria-labelledby="qr-title">
+    <h2 id="qr-title">QR-код сообщения</h2>
+    <canvas id="qr-canvas"></canvas>
+    <p>Наведите камеру другого телефона: откроется сайт с этим сообщением. Пароль сообщите отдельно.</p>
+    <form method="dialog"><button class="btn btn-primary">Готово</button></form>
+  </dialog>
+
+  <div id="update" class="update" role="status" hidden>
+    <span>Вышла новая версия</span>
+    <button type="button" class="text-btn" id="btn-update">Обновить</button>
   </div>
-
   <div id="toast" class="toast" role="status"></div>
 
   <script src="./lib/crypto-js.min.js"></script>
   <script src="./lib/noble.min.js"></script>
+  <script src="./lib/qrcode.min.js"></script>
   <script src="./ciphers.js"></script>
   <script src="./converters.js"></script>
+  <script src="./passwords.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

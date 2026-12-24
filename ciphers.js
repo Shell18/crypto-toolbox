@@ -1,14 +1,16 @@
-// Шифрование текста паролем.
+// Шифрование текста и файлов паролем.
 //
-// Формат результата: "CTB1." + base64url( заголовок | шифротекст )
+// Текст: "CTB1." + base64url( заголовок | шифротекст )
+// Файл:  "CTBF1" | заголовок | шифротекст( длина имени (2) | имя | содержимое )
 // Заголовок: id алгоритма (1 байт) | итерации PBKDF2 (4) | соль (16) | nonce
 // Заголовок тоже защищён от подмены, поэтому алгоритм при расшифровке
 // определяется автоматически, а любая правка шифра приводит к ошибке.
-const TextCipher = (() => {
+const Cipher = (() => {
   const PREFIX = 'CTB1.';
   const LEGACY_PREFIX = 'U2FsdGVkX1'; // "Salted__" в Base64, формат crypto-js
   const ITERATIONS = 210000;          // PBKDF2-HMAC-SHA512
   const MAX_ITERATIONS = 5000000;     // чтобы чужой шифр не подвесил браузер
+  const FILE_MAGIC = new TextEncoder().encode('CTBF1');
   const SALT_LENGTH = 16;
   const HEADER_LENGTH = 5 + SALT_LENGTH;
   const TAG_LENGTH = 32;
@@ -33,6 +35,15 @@ const TextCipher = (() => {
     open: (key, nonce, header, data) => fn(key.subarray(0, 32), nonce, header).decrypt(data)
   });
 
+  // Встроенный в браузер AES-GCM: тот же результат, но намного быстрее на больших файлах
+  const softwareGcm = aead(Noble.gcm);
+  const nativeGcm = (usage) => async (key, nonce, header, data) => {
+    if (!crypto.subtle) return softwareGcm[usage === 'encrypt' ? 'seal' : 'open'](key, nonce, header, data);
+    const aesKey = await crypto.subtle.importKey('raw', key.subarray(0, 32), 'AES-GCM', false, [usage]);
+    return new Uint8Array(await crypto.subtle[usage](
+      { name: 'AES-GCM', iv: nonce, additionalData: header }, aesKey, data));
+  };
+
   // CBC и CTR сами подмену не замечают, поэтому добавляем HMAC (encrypt-then-MAC)
   const withHmac = (fn) => {
     const mac = (key, header, data) =>
@@ -55,7 +66,7 @@ const TextCipher = (() => {
 
   // id записан внутри зашифрованных сообщений: существующие номера не менять!
   const MODERN = {
-    'AES-256-GCM':        { id: 1, nonceLength: 12, ...aead(Noble.gcm) },
+    'AES-256-GCM':        { id: 1, nonceLength: 12, seal: nativeGcm('encrypt'), open: nativeGcm('decrypt') },
     'AES-256-GCM-SIV':    { id: 2, nonceLength: 12, ...aead(Noble.gcmsiv) },
     'AES-256-CBC-HMAC':   { id: 3, nonceLength: 16, ...withHmac(Noble.cbc) },
     'AES-256-CTR-HMAC':   { id: 4, nonceLength: 16, ...withHmac(Noble.ctr) },
@@ -94,10 +105,8 @@ const TextCipher = (() => {
     return Uint8Array.from(binary, c => c.charCodeAt(0));
   }
 
-  async function encrypt(text, password, name) {
-    if (Object.hasOwn(LEGACY, name)) {
-      return LEGACY[name].encrypt(text, password).toString();
-    }
+  // magic отличает файл от текста и тоже защищён от подмены
+  async function seal(data, password, name, magic = new Uint8Array(0)) {
     const algo = MODERN[name];
     const prefix = new Uint8Array(5);
     prefix[0] = algo.id;
@@ -106,43 +115,83 @@ const TextCipher = (() => {
     const nonce = crypto.getRandomValues(new Uint8Array(algo.nonceLength));
     const header = concat(prefix, salt, nonce);
     const key = await deriveKey(password, salt, ITERATIONS);
-    const data = algo.seal(key, nonce, header, new TextEncoder().encode(text));
-    return PREFIX + toBase64Url(concat(header, data));
+    return { header, data: await algo.seal(key, nonce, concat(magic, header), data) };
   }
 
-  // Возвращает { text, name }: name — алгоритм, которым удалось расшифровать
-  async function decrypt(input, password, selectedName) {
-    const clean = input.replace(/\s+/g, ''); // мессенджеры любят добавлять переносы
-
-    if (!clean.startsWith(PREFIX)) {
-      if (!clean.startsWith(LEGACY_PREFIX)) throw new Error('Неизвестный формат');
-      const name = Object.hasOwn(LEGACY, selectedName) ? selectedName : 'AES';
-      const text = LEGACY[name].decrypt(clean, password).toString(CryptoJS.enc.Utf8);
-      if (!text) throw new Error('Неверный ключ');
-      return { text, name };
-    }
-
-    const bytes = fromBase64Url(clean.slice(PREFIX.length));
+  async function open(bytes, password, magic = new Uint8Array(0)) {
     const found = Object.entries(MODERN).find(([, a]) => a.id === bytes[0]);
     if (!found) throw new Error('Неизвестный алгоритм');
     const [name, algo] = found;
     const headerLength = HEADER_LENGTH + algo.nonceLength;
     if (bytes.length <= headerLength) throw new Error('Шифр обрезан');
-    const iterations = new DataView(bytes.buffer).getUint32(1);
+    const iterations = new DataView(bytes.buffer, bytes.byteOffset).getUint32(1);
     if (iterations < 1 || iterations > MAX_ITERATIONS) throw new Error('Неверный заголовок');
 
     const header = bytes.slice(0, headerLength);
     const salt = bytes.slice(5, HEADER_LENGTH);
     const nonce = bytes.slice(HEADER_LENGTH, headerLength);
     const key = await deriveKey(password, salt, iterations);
-    const data = algo.open(key, nonce, header, bytes.slice(headerLength));
+    const data = await algo.open(key, nonce, concat(magic, header), bytes.subarray(headerLength));
+    return { data, name };
+  }
+
+  async function encryptText(text, password, name) {
+    if (Object.hasOwn(LEGACY, name)) {
+      return LEGACY[name].encrypt(text, password).toString();
+    }
+    const sealed = await seal(new TextEncoder().encode(text), password, name);
+    return PREFIX + toBase64Url(concat(sealed.header, sealed.data));
+  }
+
+  // Возвращает { text, name }: name — алгоритм, которым удалось расшифровать
+  async function decryptText(input, password, legacyName = 'AES') {
+    const clean = input.replace(/\s+/g, ''); // мессенджеры любят добавлять переносы
+    if (clean.startsWith(LEGACY_PREFIX)) {
+      const text = LEGACY[legacyName].decrypt(clean, password).toString(CryptoJS.enc.Utf8);
+      if (!text) throw new Error('Неверный ключ');
+      return { text, name: legacyName };
+    }
+    if (!clean.startsWith(PREFIX)) throw new Error('Неизвестный формат');
+    const { data, name } = await open(fromBase64Url(clean.slice(PREFIX.length)), password);
     return { text: new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(data), name };
   }
 
+  // Имя файла шифруется вместе с содержимым
+  async function encryptFile(file, password) {
+    const name = new TextEncoder().encode(file.name);
+    const nameLength = new Uint8Array(2);
+    new DataView(nameLength.buffer).setUint16(0, name.length);
+    const plain = new Uint8Array(await new Blob([nameLength, name, file]).arrayBuffer());
+    const { header, data } = await seal(plain, password, 'AES-256-GCM', FILE_MAGIC);
+    return new Blob([FILE_MAGIC, header, data], { type: 'application/octet-stream' });
+  }
+
+  async function decryptFile(file, password) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (!equal(bytes.subarray(0, FILE_MAGIC.length), FILE_MAGIC)) throw new Error('Неизвестный формат');
+    const { data } = await open(bytes.subarray(FILE_MAGIC.length), password, FILE_MAGIC);
+    const nameEnd = 2 + new DataView(data.buffer, data.byteOffset).getUint16(0);
+    return {
+      name: new TextDecoder().decode(data.subarray(2, nameEnd)),
+      blob: new Blob([data.subarray(nameEnd)], { type: 'application/octet-stream' })
+    };
+  }
+
+  async function isEncryptedFile(file) {
+    const start = new Uint8Array(await file.slice(0, FILE_MAGIC.length).arrayBuffer());
+    return equal(start, FILE_MAGIC);
+  }
+
+  const isLegacyMessage = (text) => text.trimStart().startsWith(LEGACY_PREFIX);
+
   return {
-    encrypt,
-    decrypt,
-    isLegacy: name => Object.hasOwn(LEGACY, name),
-    isLegacyMessage: text => text.trimStart().startsWith(LEGACY_PREFIX)
+    encryptText,
+    decryptText,
+    encryptFile,
+    decryptFile,
+    isEncryptedFile,
+    isLegacy: (name) => Object.hasOwn(LEGACY, name),
+    isLegacyMessage,
+    isMessage: (text) => text.trimStart().startsWith(PREFIX) || isLegacyMessage(text)
   };
 })();
